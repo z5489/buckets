@@ -4,7 +4,6 @@ from abc import ABC, abstractmethod
 from rich.console import Console
 from rich.table import Table
 from rich.live import Live
-from rich.progress import Progress, BarColumn, TextColumn
 
 console = Console()
 
@@ -19,11 +18,7 @@ class RateLimiter(ABC):
 
 class TokenBucket(RateLimiter):
     """
-    Token Bucket Algorithm:
-    - Tokens are added at a fixed rate 'r'.
-    - Bucket has a maximum capacity 'b'.
-    - Each request consumes 1 token.
-    - Allows bursts up to capacity 'b'.
+    Token Bucket implementation with burst support.
     """
     def __init__(self, capacity: float, refill_rate: float):
         self.capacity = capacity
@@ -35,7 +30,6 @@ class TokenBucket(RateLimiter):
     def _refill(self):
         now = time.monotonic()
         delta = now - self.last_refill_time
-        # Mathematical Pillar 1: The Refill Rate calculation
         refill_amount = delta * self.refill_rate
         self.tokens = min(self.capacity, self.tokens + refill_amount)
         self.last_refill_time = now
@@ -54,11 +48,7 @@ class TokenBucket(RateLimiter):
 
 class LeakyBucket(RateLimiter):
     """
-    Leaky Bucket Algorithm (Traffic Shaping/Queue version):
-    - Requests enter a bucket.
-    - Bucket "leaks" at a constant rate 'r'.
-    - If bucket is full, request is dropped.
-    - Ensures smooth output flow.
+    Leaky Bucket implementation for traffic shaping.
     """
     def __init__(self, capacity: float, leak_rate: float):
         self.capacity = capacity
@@ -87,9 +77,8 @@ class LeakyBucket(RateLimiter):
         return self.water
 
 def run_simulation():
-    # Configuration
     CAPACITY = 10
-    RATE = 2.0  # 2 requests per second
+    RATE = 2.0
     
     tb = TokenBucket(CAPACITY, RATE)
     lb = LeakyBucket(CAPACITY, RATE)
@@ -105,11 +94,11 @@ def run_simulation():
     start_time = time.monotonic()
     
     requests = []
-    # Phase 1: Bursty Traffic (20 requests in 0.5s)
+    # 0.5s burst
     for i in range(20):
-        requests.append((i + 1, 0.025)) # 20 * 0.025 = 0.5s
+        requests.append((i + 1, 0.025))
     
-    # Phase 2: Steady Traffic (10 requests at 0.5s intervals)
+    # steady traffic
     for i in range(20, 30):
         requests.append((i + 1, 0.5))
 
@@ -137,3 +126,4 @@ def run_simulation():
 
 if __name__ == "__main__":
     run_simulation()
+

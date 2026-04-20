@@ -8,13 +8,6 @@
 
 using namespace std::chrono;
 
-/**
- * Senior Backend Engineering - Rate Limiting Simulation
- * This code implements Token Bucket and Leaky Bucket algorithms
- * using high-precision steady clocks and thread-safe locking mechanisms.
- */
-
-// Abstract interface for all Rate Limiters
 class RateLimiter {
 public:
   virtual ~RateLimiter() = default;
@@ -22,12 +15,6 @@ public:
   virtual double getLevel() = 0;
 };
 
-/**
- * Token Bucket Implementation:
- * Tokens refill at rate 'r' up to capacity 'b'.
- * Consumption is 1.0 token per request.
- * Allows immediate bursts.
- */
 class TokenBucket : public RateLimiter {
 private:
   double capacity;
@@ -39,9 +26,6 @@ private:
   void refill() {
     auto now = steady_clock::now();
     duration<double> delta = now - lastRefillTime;
-
-    // Mathematical Pillar 1: The Refill Rate calculation
-    // T_avail = min(Capacity, T_old + (t_now - t_last) * r)
     double refillAmount = delta.count() * refillRate;
     tokens = std::min(capacity, tokens + refillAmount);
     lastRefillTime = now;
@@ -69,12 +53,6 @@ public:
   }
 };
 
-/**
- * Leaky Bucket Implementation (Shaping):
- * Bucket has capacity 'b' and leaks at rate 'r'.
- * Requests add to bucket. If overflow, dropped.
- * Forces a smoothed output flow.
- */
 class LeakyBucket : public RateLimiter {
 private:
   double capacity;
@@ -86,7 +64,6 @@ private:
   void leak() {
     auto now = steady_clock::now();
     duration<double> delta = now - lastLeakTime;
-
     double leakAmount = delta.count() * leakRate;
     water = std::max(0.0, water - leakAmount);
     lastLeakTime = now;
@@ -116,14 +93,13 @@ public:
 
 void runSimulation() {
   const double CAPACITY = 10.0;
-  const double RATE = 2.0; // 2 requests per second
+  const double RATE = 2.0;
 
   TokenBucket tb(CAPACITY, RATE);
   LeakyBucket lb(CAPACITY, RATE);
 
   auto start_time = steady_clock::now();
 
-  // Table Header
   std::cout << std::fixed << std::setprecision(3);
   std::cout << "\n"
             << std::setw(10) << "Time (s)" << " | " << std::setw(8) << "Req #"
@@ -132,7 +108,6 @@ void runSimulation() {
             << std::setw(10) << "LB Status" << "\n";
   std::cout << std::string(75, '-') << "\n";
 
-  // Simulate 30 requests: 20 bursts then 10 steady
   for (int i = 1; i <= 30; ++i) {
     int delay_ms = (i <= 20) ? 25 : 500;
     std::this_thread::sleep_for(std::chrono::milliseconds(delay_ms));
@@ -152,7 +127,7 @@ void runSimulation() {
 }
 
 int main() {
-  std::cout << "Starting C++ Rate Limiter Simulation...\n";
   runSimulation();
   return 0;
 }
+

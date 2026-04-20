@@ -1,26 +1,42 @@
-You are an excellent patient teacher who specializes in explaining algorithmic concepts using very clear, step-by-step examples with invented but realistic small datasets.
-Your task:
-Create a small, invented but believable dataset (5–12 rows maximum) that is appropriate for illustrating Sliding Window.
-Include realistic column names, units, and values.
-Use dates/times/prices/quantities/categories/etc. that make sense for this concept.
-Keep numbers simple enough for mental math where possible, but still realistic.
-Present the dataset clearly in a markdown table.
-Explain the exact definition / goal of Sliding Window in 1–2 simple sentences.
-Walk through the full calculation of Sliding Window using your invented data.
-Show every important intermediate step with formulas written in clear text or simple LaTeX/markdown math.
-Label each step (e.g. "Step 1: Calculate cumulative …", "Step 2: Compute weighted average …").
-Do the arithmetic slowly and show your working — do NOT skip steps.
-If there are multiple variants (e.g. anchored vs running, simple vs exponential), mention the one you're using and why it's suitable here.
-Show the final result(s) and briefly interpret what they mean in plain English (what insight does this number give?).
-(Optional but very helpful) Add 1–2 short "what if" variations:
-Change one value in the data → show how the result changes and what it tells us.
-Or compare to a naive/unweighted version of the same calculation.
-Concept to explain: Sliding Window
-Desired style:
-Friendly, encouraging tone
-Short sentences
-Heavy use of bullet points, numbered steps, bold labels, and tables
-Avoid jargon unless you define it immediately
-Assume the reader knows basic arithmetic but nothing about this specific concept
-Now please do the full explanation following exactly this structure.
+# Sliding Window Log / Counter Algorithm
 
+The Sliding Window algorithm provides a highly accurate way to rate limit requests by tracking the precise timestamps of arrivals within a moving time window. Unlike Fixed Window algorithms, it does not suffer from "boundary spikes" where a user can send double their allowance by clustering requests at the edges of a window.
+
+## Algorithm Specification
+
+There are two primary implementations:
+
+### 1. Sliding Window Log
+*   Each request timestamp is stored in a sorted set or list.
+*   Upon arrival of a new request:
+    1. Remove all timestamps older than `now - window_size`.
+    2. Count the remaining timestamps.
+    3. If `count < limit`, add the current timestamp and allow the request. Otherwise, reject.
+
+### 2. Sliding Window Counter (Optimized)
+*   Instead of storing every timestamp, the algorithm tracks counts in the current window and the previous window.
+*   A weighted sum is used to approximate the count:
+    `count = (previous_window_count * (1 - fraction_of_current_window_elapsed)) + current_window_count`
+
+## Example Simulation: API Key Throttling
+
+**Parameters:**
+*   **Window Size:** 1 Minute (60 seconds)
+*   **Limit:** 5 requests
+
+### Log Implementation Trace
+
+| Time (s) | Arrival | Timestamps in Window (at arrival) | Action |
+| :--- | :--- | :--- | :--- |
+| 10 | Req 1 | `[]` | ALLOW |
+| 20 | Req 2 | `[10]` | ALLOW |
+| 25 | Req 3 | `[10, 20]` | ALLOW |
+| 45 | Req 4 | `[10, 20, 25]` | ALLOW |
+| 55 | Req 5 | `[10, 20, 25, 45]` | ALLOW |
+| 65 | Req 6 | `[20, 25, 45, 55]` | ALLOW (Req 1 expired) |
+| 75 | Req 7 | `[25, 45, 55, 65]` | ALLOW (Req 2 expired) |
+| 80 | Req 8 | `[45, 55, 65, 75]` | ALLOW (Req 3 expired) |
+
+## Analysis
+
+The Sliding Window algorithm ensures that at any given moment, the number of requests in the last 60 seconds never exceeds 5. This provides the smoothest rate limiting experience but requires more memory (for logs) or state tracking (for counters) than simpler windowing methods.
